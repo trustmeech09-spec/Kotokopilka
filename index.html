@@ -433,7 +433,7 @@
     const sym=CUR[S.profile.currency].sym, m=UI.modal;
     if(m.type==='dep'){
       const ps=CUR[S.profile.currency].p;
-      r.innerHTML=`<div class="modal-bg" data-act="close"><div class="modal" onclick="event.stopPropagation()">
+      r.innerHTML=`<div class="modal-bg" data-backdrop="close"><div class="modal">
         <div class="row" style="margin-bottom:14px"><span style="font-size:16px;font-weight:900">Пополнить копилку 🪙</span><button class="icon-btn" data-act="close">✕</button></div>
         <div class="stack">
           <div class="scroll-x">${S.goals.map(g=>`<button class="btn ${g.id===m.gid?'btn-amber':'btn-soft'}" style="padding:8px 12px;font-size:12px;flex-shrink:0" data-sg="${g.id}">${g.emoji} ${esc(g.title)}</button>`).join('')}</div>
@@ -443,7 +443,7 @@
           <button class="btn btn-amber btn-full" data-act="go-dep">Закинуть (+25 XP, +8 🐟)</button>
         </div></div></div>`;
     } else {
-      r.innerHTML=`<div class="modal-bg" data-act="close"><div class="modal" onclick="event.stopPropagation()">
+      r.innerHTML=`<div class="modal-bg" data-backdrop="close"><div class="modal">
         <div class="row" style="margin-bottom:14px"><span style="font-size:16px;font-weight:900">${m.editId?'Редактировать цель':'Новая копилка'}</span><button class="icon-btn" data-act="close">✕</button></div>
         <div class="stack">
           <div class="grid-6">${EMOJIS.map(em=>`<button class="chip" style="font-size:20px;${m.emoji===em?'outline:2px solid var(--accent)':''}" data-pe="${em}">${em}</button>`).join('')}</div>
@@ -483,6 +483,7 @@
   }
 
   document.addEventListener('click',e=>{
+    if(e.target?.dataset?.backdrop==='close'){UI.modal=null;return renderModal()}
     const el=e.target.closest('[data-tab],[data-act],[data-pay],[data-pm],[data-sub],[data-cur],[data-buy],[data-sg],[data-fa],[data-pe],[data-pc]');
     if(!el) return;
     if(el.dataset.tab){hap.s();UI.tab=el.dataset.tab;return render()}
@@ -521,7 +522,11 @@
     if(a==='edit-goal'){const g=S.goals.find(x=>x.id===el.dataset.id);if(g){UI.modal={type:'goal',editId:g.id,title:g.title,target:String(g.target),current:String(g.current),emoji:g.emoji,color:g.color,weight:g.weight};renderModal()}}
     if(a==='del-goal'){hap.w();S.goals=S.goals.filter(x=>x.id!==el.dataset.id);commit()}
     if(a==='close'){UI.modal=null;renderModal()}
-    if(a==='go-dep'){const amt=Number(document.getElementById('da')?.value||0),n=(document.getElementById('dn')?.value||'').trim(),gid=UI.modal.gid;if(amt>0){UI.modal=null;deposit(gid,amt,n,false)}}
+    if(a==='go-dep'){
+      const amt=Number(document.getElementById('da')?.value||0),n=(document.getElementById('dn')?.value||'').trim(),gid=UI.modal.gid;
+      if(amt<=0) return toast('Укажи сумму пополнения','✏️');
+      UI.modal=null; deposit(gid,amt,n,false);
+    }
     if(a==='go-goal'){
       const title=(document.getElementById('gt')?.value||'').trim(),target=Number(document.getElementById('ga')?.value||0),current=Math.max(0,Number(document.getElementById('gc')?.value||0)),weight=Number(document.getElementById('gw')?.value||25);
       if(!title||target<=0) return toast('Укажи название и сумму цели','✏️');
@@ -542,7 +547,7 @@
     if(t.dataset.w){const g=S.goals.find(x=>x.id===t.dataset.w);if(g){g.weight=Number(t.value);commit()}}
   });
 
-  if(tg){try{tg.ready();tg.expand();UI.dark=tg.colorScheme==='dark';UI.user=tg.initDataUnsafe?.user?.first_name||null;tg.setHeaderColor?.(UI.dark?'#141318':'#f6f2eb');tg.setBackgroundColor?.(UI.dark?'#141318':'#f6f2eb')}catch{}}
+  if(tg){try{tg.ready();tg.expand();UI.dark=tg.colorScheme==='dark';UI.user=(tg.initDataUnsafe?.user?.first_name||'').trim()||null;tg.setHeaderColor?.(UI.dark?'#141318':'#f6f2eb');tg.setBackgroundColor?.(UI.dark?'#141318':'#f6f2eb')}catch{}}
   else UI.dark=window.matchMedia?.('(prefers-color-scheme: dark)').matches||false;
   load(render);
 })();
